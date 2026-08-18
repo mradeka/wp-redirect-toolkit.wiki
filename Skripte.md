@@ -197,6 +197,7 @@ Jede Zeile wird klassifiziert:
 |---|---|
 | `php-handler` | immer übernommen, auch mit `--strict` |
 | `gefaehrlich` (`auto_prepend_file`, `eval(`) | **nie** übernommen |
+| `options-risiko` (jede `Options`-Zeile außer `Options -Indexes`) | **nie** übernommen |
 | `rewrite`, `zugriff`, `standard`, `weiterleitung` | übernommen, mit `--strict` verworfen |
 | `unbekannt` | übernommen, mit `--strict` verworfen |
 

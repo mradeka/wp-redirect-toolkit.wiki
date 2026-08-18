@@ -21,6 +21,7 @@ Jede Meldung hier ist während der Entwicklung tatsächlich aufgetreten.
 | `PR_CONNECT_RESET_ERROR` im Tunnel | `localhost` statt `127.0.0.1` | [SSH-Tunnel](#pr_connect_reset_error) |
 | Seite ohne Formatierung nach Bereinigung | `home`/`siteurl` verbogen | [Layout kaputt](#seite-ohne-formatierung) |
 | Weiterleitung trotz sauberem `curl` | Browser-Cache | [Cache](#weiterleitung-trotz-sauberem-curl) |
+| Upload scheitert, Updates fragen nach FTP | PHP läuft als `www-data` | [mod_php](#upload-scheitert-und-updates-fragen-nach-ftp) |
 | `auto-detection … home UND siteurl` | nichts zum Ableiten | [Selbsterkennung](#selbsterkennung-bricht-ab) |
 
 ---
@@ -296,6 +297,59 @@ wp-redirect-cleanup --path ... --domain SCHADDOMAIN \
 ```
 
 ---
+
+## Upload scheitert und Updates fragen nach FTP
+
+Symptome, die zusammengehören, auch wenn sie unabhängig wirken:
+
+- „The uploaded file could not be moved to wp-content/uploads/…"
+- WordPress fragt bei Aktualisierungen nach FTP-Zugangsdaten
+- `WP_DEBUG_LOG` legt keine Datei an
+
+Gemeinsame Ursache: Der PHP-Prozess ist nicht Eigentümer der Dateien. Auf
+Panel-Servern läuft PHP normalerweise per `mod_fcgid`/suexec unter dem
+jeweiligen Seitenbenutzer. Ist zusätzlich `mod_php` aktiv, setzt dessen
+`SetHandler` das ausser Kraft — und PHP läuft auf **allen** Seiten als
+`www-data`.
+
+Feststellen, unter welcher Identität PHP tatsächlich läuft:
+
+```bash
+D=/home/SITE/public_html/wordpress
+cat > "$D/whoami.php" <<'EOF'
+<?php $u=posix_getpwuid(posix_geteuid()); echo $u['name']."\n";
+echo is_writable(__DIR__.'/wp-content/uploads/'.date('Y/m')) ? "schreibbar\n" : "NICHT schreibbar\n";
+EOF
+chown SITE:SITE "$D/whoami.php"
+curl -s "https://DOMAIN/wordpress/whoami.php"
+rm -f "$D/whoami.php"
+```
+
+Steht dort `www-data`, ist `mod_php` die Ursache:
+
+```bash
+ls -la /etc/apache2/mods-enabled/ | grep -i php
+a2dismod php8.3
+apachectl configtest && systemctl restart apache2
+```
+
+> Sicherheitlich ist das mehr als ein Betriebsproblem: Unter `mod_php` teilen
+> sich alle Domains eine Prozessidentität. Code einer kompromittierten Seite
+> kann dann auf die Dateien aller anderen zugreifen. Nach einem Vorfall lohnt
+> der Blick, **wann** die Module aktiviert wurden:
+> ```bash
+> ls -la /etc/apache2/mods-enabled/php*.*
+> grep -i php8 /var/log/apt/history.log | tail
+> ```
+
+Zeigt der Test den richtigen Benutzer, `uploads` aber trotzdem als nicht
+schreibbar, prüfe den **Monatsordner** statt des Elternverzeichnisses — ein
+`2026/08`, das root gehört, blockiert trotz korrektem `uploads`:
+
+```bash
+find /home/SITE/public_html/wordpress/wp-content/uploads ! -user SITE | head
+chown -R SITE:SITE /home/SITE/public_html/wordpress/wp-content/uploads
+```
 
 ## Nach einem abgebrochenen Lauf
 
