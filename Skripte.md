@@ -15,6 +15,7 @@ Elf Skripte. Alle laufen ohne `--apply` als Trockenlauf, alle unterstützen
 | [`wp-harden-htaccess`](#wp-harden-htaccess) | Abgesicherte `.htaccess` ausrollen | nur `--apply` | root |
 | [`wp-move-to-subdir`](#wp-move-to-subdir) | Umzug nach `public_html/wordpress/` | nur `--apply` | root |
 | [`apply-blocklist`](#apply-blocklist) | Domains sperren oder suchen | nur `--apply` | root |
+| [`wp-fix-ownership`](#wp-fix-ownership) | Datei-Eigentümer prüfen und korrigieren | nur nach Auswahl | root |
 | [`check-usrlocalbin-access`](#check-usrlocalbin-access) | Nutzbarkeit je Konto | nein | root |
 
 ---

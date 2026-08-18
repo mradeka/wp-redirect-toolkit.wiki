@@ -342,6 +342,21 @@ apachectl configtest && systemctl restart apache2
 > grep -i php8 /var/log/apt/history.log | tail
 > ```
 
+**Zweite mögliche Ursache: root-eigene Dateien.** Läuft PHP unter dem
+richtigen Benutzer, fragt WordPress aber trotzdem nach FTP, gehört der Kern
+vermutlich root — etwa nach einem `wp core download` als root. Prüfen und
+korrigieren:
+
+```bash
+sudo wp-fix-ownership --report     # Übersicht über alle Seiten
+sudo wp-fix-ownership              # interaktiv korrigieren
+```
+
+Uploads und Updates brechen dabei unabhängig voneinander: Für Uploads genügt
+Schreibrecht in `uploads/`, für Updates muss der gesamte Kern dem
+Seitenbenutzer gehören. Eine Seite kann also Dateien hochladen und trotzdem
+nach FTP fragen.
+
 Zeigt der Test den richtigen Benutzer, `uploads` aber trotzdem als nicht
 schreibbar, prüfe den **Monatsordner** statt des Elternverzeichnisses — ein
 `2026/08`, das root gehört, blockiert trotz korrektem `uploads`:
