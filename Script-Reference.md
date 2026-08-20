@@ -12,6 +12,7 @@ Twelve scripts. All are dry run without `--apply`, all support `--help`.
 | [`wp-cleanup-all`](#wp-cleanup-all) | cleanup across all sites | only `--apply` | root |
 | [`wp-rotate-db-passwords`](#wp-rotate-db-passwords) | rotate DB passwords | only `--apply` | root |
 | [`wp-fix-ownership`](#wp-fix-ownership) | check and fix file ownership | only after selection | root |
+| [`wp-health-check`](#wp-health-check) | functional check: does everything still work? | only with `--fix` | root |
 | [`wp-harden-htaccess`](#wp-harden-htaccess) | roll out a hardened `.htaccess` | only `--apply` | root |
 | [`wp-move-to-subdir`](#wp-move-to-subdir) | move into `public_html/wordpress/` | only `--apply` | root |
 | [`apply-blocklist`](#apply-blocklist) | block or search domains | only `--apply` | root |
@@ -263,6 +264,36 @@ Block by DNS, not by IP — the domains sit behind CDN addresses shared with
 thousands of legitimate sites.
 
 ---
+
+## wp-health-check
+
+```bash
+sudo wp-health-check                 # check every site
+sudo wp-health-check --only siteuser
+sudo wp-health-check --quiet         # failures only, for cron
+sudo wp-health-check --fix           # offer two safe repairs
+```
+
+The security tools ask "is anything malicious here?" — this one asks "does
+everything still work?". Every check exists because that failure actually
+happened during the incident:
+
+| Check | Catches |
+|---|---|
+| php identity | `mod_php` overriding fcgid → PHP runs as `www-data` |
+| update method | `get_filesystem_method()` — `ftpext` means root-owned files |
+| ownership | uploads and updates break independently |
+| permalinks | empty structure → no rewrite rules → `/wp-json/` 404 → block editor fails |
+| rest api | tested both ways; if only `?rest_route=` works, rewrite rules are the problem |
+| uploads exec | PHP in `uploads/` must not run |
+| media delivery | …while images must still be served |
+| home/siteurl | differ on purpose for subdirectory layouts |
+
+> All URLs are built from `siteurl`, not `home`. With a subdirectory install
+> the asset path contains the directory — testing against `home` returns a 404
+> that looks like protection but is just a wrong address.
+
+Exit code 0 = healthy, 1 = problems.
 
 ## check-usrlocalbin-access
 

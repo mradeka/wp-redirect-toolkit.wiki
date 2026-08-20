@@ -337,6 +337,11 @@ apachectl configtest && systemctl restart apache2
 > grep -i php8 /var/log/apt/history.log | tail
 > ```
 
+> If `wp-fix-ownership` reports 0 while files are visibly owned by root,
+> check who owns `wp-config.php`. Versions before 1.1.0 derived the expected
+> user from that file — if it was root-owned, everything looked correct.
+> Fixed since; update the toolkit if you see this.
+
 **Second possible cause: files owned by root.** If PHP runs under the right
 user but WordPress still asks for FTP, core is probably owned by root — for
 example after a `wp core download` as root:
